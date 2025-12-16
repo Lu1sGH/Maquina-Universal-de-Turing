@@ -15,11 +15,11 @@ Zarate Lozano Luis Axel
 
 using namespace std;
 int visCinta = 10; //Visibilidad de la cinta "infinita" a la izq y der
-int tiempo = 200; //Tiempo en ms
+int tiempo = 1000; //Tiempo en ms
 
 class Estado{ //Representacion de cada estado
     public:
-        string nom;
+        int nom;
         map<int, vector<vector<int>>> transiciones;
         bool esFinal = false;
 
@@ -104,6 +104,9 @@ int main() {
     cout << "Indique el archivo que contiene al automata: \n";
     getline(cin, arch);
 
+    cout << "Indique la duracion de cada transicion en ms: \n";
+    cin >> tiempo;
+
     if(!leerAutomata(mt, arch)){
         cout << "Error en la ejecucion (!).";
         return -404;
@@ -153,7 +156,16 @@ bool leerAutomata(MUT &mt, string arch){
     int temp3; //Num del estado final
     vector<int> tempTrans; //Temporal transiciones
 
-    if(finales != "_"){ //Si _, no hay estados de aceptacion
+    bool tieneFinales = true;
+    for(char c: finales){
+        cout << (int)c << endl;
+        if(c == '_'){
+            tieneFinales = false;
+            break;
+        }
+    }
+
+    if(tieneFinales){ //Si _, no hay estados de aceptacion
         while(getline(temp1, temp2, ',')){
             temp3 = stoi(temp2);
 
@@ -236,7 +248,7 @@ bool crearEstados(vector<Estado> &estados, int &total){
     vector<Estado> ests(total);
 
     for(int i = 0; i < ests.size(); i++){
-        ests[i].nom = "Q"+to_string(i);
+        ests[i].nom = i;
     }
 
     estados = ests;
@@ -246,13 +258,13 @@ bool crearEstados(vector<Estado> &estados, int &total){
 
 void impEstados(vector<Estado> &estados){
     for(Estado e: estados){
-        cout << "->Estado " << e.nom << ": " << endl;
+        cout << "->Estado Q" << e.nom << ": " << endl;
         imprimirTransiciones(e);
     }
 }
 
 void imprimirTransiciones(const Estado &e){
-    cout << "-->Transiciones del estado " << e.nom << ":\n";
+    cout << "-->Transiciones del estado Q" << e.nom << ":\n";
     if(e.transiciones.empty()) {
         cout << "  (ninguna)\n";
         return;
@@ -325,6 +337,7 @@ vector<int> addCabezal(MUT &mt){
     vector<int> v = {};
     v = mt.cinta; //Cinta
     v.push_back(mt.currInd); //Se le añade el indice para facilitar la impresion en la animacion
+    v.push_back(mt.estAct.nom); //Se añade el num del estado para motrarlo
     return v;
 }
 
@@ -346,6 +359,8 @@ void runMaquina(MUT &mt){
 
     for(vector<int> &v: recorrido){
         system("cls");
+        cout << "Q" << v.back() << endl;
+        v.pop_back();
         posC = v.back();
         v.pop_back();
         posC = posC - mt.indIniCad; //Posicion del cabezal relativa
@@ -355,7 +370,7 @@ void runMaquina(MUT &mt){
         cout << (char) 190 << endl; //Simbolo del cabezal
         mt.cinta = v;
         imprimirCinta(mt);
-        this_thread::sleep_for(std::chrono::milliseconds(tiempo)); //Tiempo de espera para mostrar la siguiente fase de la cinta
+        std::this_thread::sleep_for(std::chrono::milliseconds(tiempo)); //Tiempo de espera para mostrar la siguiente fase de la cinta
     }
 
     if(mt.tieneEstAceptacion)
